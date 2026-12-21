@@ -126,6 +126,7 @@ static int authorize(int cursor,uint32_t *node) {
 }
 
 static void state_changed(void *data, enum pw_stream_state old, enum pw_stream_state state, const char *error) {
+    if (error) g_warning("PipeWire: %s", error);
     if (state==PW_STREAM_STATE_ERROR || state==PW_STREAM_STATE_UNCONNECTED)
         g_atomic_int_set(&ended,1);
 }
@@ -152,6 +153,9 @@ static void frame_ready(void *data) {
     struct spa_data *d=&buf->buffer->datas[0];
     int pitch=d->chunk->stride ? d->chunk->stride : w*4;
     size_t offset=d->chunk->offset;
+    if (g_getenv("RECSCREEN_TRACE") && !pixels)
+        g_printerr("PipeWire %d x %d, stride %d, type %u, mapped %d, offset %zu, size %u/%u\n",
+            w,h,pitch,d->type,d->data!=NULL,offset,d->chunk->size,d->maxsize);
     if (d->data && d->chunk->size && w>0 && h>0 && w<=16384 && h<=16384 &&
         pitch>=w*4 && offset+(size_t)(h-1)*pitch+w*4<=d->maxsize) {
         g_mutex_lock(&frame_lock);

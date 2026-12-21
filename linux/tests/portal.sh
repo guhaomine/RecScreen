@@ -20,9 +20,17 @@ sleep 2
 socket=$(find "$XDG_RUNTIME_DIR" -type s -name 'wayland-*' | head -n1)
 test -n "$socket"
 export WAYLAND_DISPLAY=${socket##*/}
+export SWAYSOCK=$(find "$XDG_RUNTIME_DIR" -type s -name 'sway-ipc*' | head -n1)
 dbus-update-activation-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_RUNTIME_DIR XDG_CONFIG_HOME
 /usr/libexec/xdg-desktop-portal-wlr -l INFO &
 sleep 1
 /usr/libexec/xdg-desktop-portal &
 sleep 2
-timeout 35s python3 -u tests/portal.py
+# wlroots may only deliver frames after damage. Change an unobtrusive part of
+# the virtual display while leaving the known-color test patch untouched.
+(while sleep 0.25; do
+    swaymsg -q seat seat0 cursor set 320 300
+    sleep 0.25
+    swaymsg -q seat seat0 cursor set 360 340
+done) &
+RECSCREEN_TRACE=1 timeout 35s python3 -u tests/portal.py
