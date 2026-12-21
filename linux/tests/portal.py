@@ -5,6 +5,7 @@ lib = CDLL(".work/lib/librecportal.so")
 width, height = c_int(), c_int()
 for attempt in range(2):
     status = lib.portal_open(1, byref(width), byref(height))
+    print("Portal returned", status, width.value, height.value)
     assert status == 1, f"Could not get a portal frame ({status})"
     try:
         assert width.value >= 64 and height.value >= 64

@@ -29,9 +29,5 @@ backend=$(dpkg -L xdg-desktop-portal-wlr | grep '/xdg-desktop-portal-wlr$' | gre
 sleep 1
 /usr/libexec/xdg-desktop-portal &
 sleep 2
-# wlroots may only deliver frames after damage. Change an unobtrusive part of
-# the virtual display while leaving the known-color test patch untouched.
-(while sleep 0.25; do
-    swaymsg -q "output HEADLESS-1 bg #4c7eff solid_color"
-done) &
-RECSCREEN_TRACE=1 timeout 35s python3 -u tests/portal.py
+export DEBUGINFOD_URLS=
+RECSCREEN_TRACE=1 timeout 35s gdb --batch --return-child-result -ex run -ex 'thread apply all bt 8' --args python3 -u tests/portal.py
