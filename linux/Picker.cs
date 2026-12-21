@@ -51,7 +51,13 @@ sealed class Picker : Window
                 bar.VerticalAlignment=y>Bounds.Height-78 ? VerticalAlignment.Top : VerticalAlignment.Bottom;
         };
         if (Desktop.Wayland) {
-            canvas.Margin=new Thickness(12,10,12,70);
+            canvas.Margin=new Thickness(12,10,12,96);
+            var tip=Text(Desktop.portal_is_window()==0 ?
+                "开始后控制条会收起，可在任务栏恢复并停止录制" : "共享窗口 · 可在预览中调整范围",13,"#C0CCEC");
+            tip.HorizontalAlignment=HorizontalAlignment.Center;
+            tip.VerticalAlignment=VerticalAlignment.Bottom;
+            tip.Margin=new Thickness(0,0,0,69);
+            scene.Children.Add(tip);
             ToolTip.SetTip(reset,"重新框选或单击预览图，恢复整个画面");
         }
         Content=scene;
@@ -86,6 +92,7 @@ sealed class Selection : Control
     public Area Value { get; private set; }
     public bool Locked { get; private set; }
     int startX, startY, handle;
+    StandardCursorType? lastCursor;
     bool dragging;
     Area original;
     double R => Math.Min(Bounds.Width/screen.W, Bounds.Height/screen.H);
@@ -157,11 +164,17 @@ sealed class Selection : Control
         var (x,y)=PointAt(p);
         if (!dragging) {
             if (!Locked) Set(Hit(x,y),false);
-            Cursor=new Cursor(Handle(x,y) switch {
+            var next=Handle(x,y) switch {
                 1 or 2=>StandardCursorType.SizeWestEast, 4 or 8=>StandardCursorType.SizeNorthSouth,
                 5 or 10=>StandardCursorType.TopLeftCorner, 6 or 9=>StandardCursorType.TopRightCorner,
                 16=>StandardCursorType.SizeAll, _=>StandardCursorType.Cross
-            });
+            };
+            if (lastCursor!=next) {
+                var old=Cursor;
+                Cursor=new Cursor(next);
+                if (lastCursor!=null) old?.Dispose();
+                lastCursor=next;
+            }
             return;
         }
         int dx=x-startX,dy=y-startY;

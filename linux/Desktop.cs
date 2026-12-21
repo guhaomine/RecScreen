@@ -70,6 +70,7 @@ static class Desktop
     [DllImport(X)] static extern void desktop_border(int x,int y,int w,int h,uint color);
     [DllImport(PW)] public static extern int portal_open(int cursor,out int w,out int h);
     [DllImport(PW)] public static extern int portal_alive();
+    [DllImport(PW)] public static extern int portal_is_window();
     [DllImport(PW)] public static extern void portal_close();
     [DllImport(PW)] public static extern int portal_copy(IntPtr dst,int stride,int x,int y,int w,int h);
 

@@ -33,6 +33,9 @@ static struct spa_video_info_raw format;
 static GMutex frame_lock;
 static uint8_t *pixels;
 static int width, height;
+static guint32 source_type;
+
+int portal_is_window(void) { return source_type==2; }
 
 struct request { GVariant *result; int done; };
 static void response(GDBusConnection *c, const char *sender, const char *path,
@@ -117,6 +120,8 @@ static int authorize(int cursor,uint32_t *node) {
     if (!streams || !g_variant_n_children(streams)) return -1;
     g_autoptr(GVariant) meta=NULL;
     g_variant_get_child(streams,0,"(u@a{sv})",node,&meta);
+    source_type=0;
+    g_variant_lookup(meta,"source_type","u",&source_type);
     g_autoptr(GUnixFDList) list=NULL;
     g_autoptr(GVariant) remote=g_dbus_connection_call_with_unix_fd_list_sync(
         bus,PORTAL,PATH,CAST,"OpenPipeWireRemote",g_variant_new("(oa{sv})",session,NULL),

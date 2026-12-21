@@ -22,10 +22,10 @@ xclock -digital -update 1 -geometry 320x140+260+200 &
 ./publish/RecScreen.AppImage &
 app=$!
 wait_for() {
-    local wid
+    local title
     for i in {1..125}; do
-        if wid=$(xdotool search --onlyvisible --name "$1" | head -n1) && [[ -n "$wid" ]]; then
-            echo "Window $wid matched $1"
+        if title=$(xdotool search --onlyvisible --name 'RecScreen' getwindowname %@ | grep -E "$1" | head -n1) && [[ -n "$title" ]]; then
+            echo "Window matched $title"
             sleep 0.45
             return
         fi

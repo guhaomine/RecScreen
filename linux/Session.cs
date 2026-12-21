@@ -176,7 +176,7 @@ sealed partial class Home
     {
         state=Phase.Busy;
         UpdateBar();
-        if (overlap && !Desktop.Wayland && (shortcuts&1)!=0)
+        if (overlap && (Desktop.Wayland ? Desktop.portal_is_window()==0 : (shortcuts&1)!=0))
             bar!.WindowState=WindowState.Minimized;
         await Task.Delay(200);
         capture=new Recorder(prefs,region);
@@ -264,6 +264,9 @@ sealed partial class Home
         }
         if (state==Phase.Countdown && countdown.Elapsed.TotalSeconds>=prefs.Countdown) { _=Begin(); return; }
         if (state==Phase.Recording && capture!.Interrupted) { _=Finish(); return; }
-        if (state==Phase.Recording || state==Phase.Countdown) UpdateBar();
+        if (state==Phase.Recording) {
+            var next=$"●  {capture!.Elapsed:hh\\:mm\\:ss}   {capture.EncoderName}";
+            if (label.Text!=next) {label.Text=next;bar!.Title="RecScreen · "+next;}
+        } else if (state==Phase.Countdown) UpdateBar();
     }
 }

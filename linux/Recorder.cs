@@ -137,7 +137,8 @@ sealed class Recorder(Preferences options, Area crop)
                     fixed (byte* p=frame)
                         if (Desktop.portal_copy((IntPtr)p,crop.W*4,crop.X,crop.Y,crop.W,crop.H)==0) break;
                 }
-                await pipe.WriteAsync(frame,token);
+                // Stop between complete frames so the last raw frame is never truncated.
+                await pipe.WriteAsync(frame);
                 double elapsed=timer.Elapsed.TotalSeconds;
                 i=Math.Max(i+1,(long)(elapsed*options.Fps));
                 int delay=(int)((i/(double)options.Fps-elapsed)*1000);

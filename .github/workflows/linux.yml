@@ -23,7 +23,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends libx11-dev libxext-dev libpipewire-0.3-dev libglib2.0-dev \
-            gdb sway swaybg xwayland xdg-desktop-portal xdg-desktop-portal-wlr pipewire wireplumber dbus-x11
+            sway swaybg xwayland xdg-desktop-portal xdg-desktop-portal-wlr pipewire wireplumber dbus-x11
           ./native/build.sh
           dbus-run-session -- ./tests/portal.sh --headless
 

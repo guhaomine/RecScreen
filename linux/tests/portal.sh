@@ -25,9 +25,8 @@ export WAYLAND_DISPLAY=${socket##*/}
 export SWAYSOCK=$(find "$XDG_RUNTIME_DIR" -type s -name 'sway-ipc*' | head -n1)
 dbus-update-activation-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_RUNTIME_DIR XDG_CONFIG_HOME
 backend=$(dpkg -L xdg-desktop-portal-wlr | grep '/xdg-desktop-portal-wlr$' | grep '^/usr/lib' | head -n1)
-"$backend" -l DEBUG &
+"$backend" -l INFO &
 sleep 1
 /usr/libexec/xdg-desktop-portal &
 sleep 2
-export DEBUGINFOD_URLS=
-RECSCREEN_TRACE=1 timeout 35s gdb --batch --return-child-result -ex run -ex 'thread apply all bt 8' --args python3 -u tests/portal.py
+RECSCREEN_TRACE=1 timeout 35s python3 -u tests/portal.py
