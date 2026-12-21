@@ -30,7 +30,12 @@ jobs:
           sudo apt-get install -y --no-install-recommends build-essential pkg-config nasm curl squashfs-tools \
             libxcb1-dev libxcb-shm0-dev libxcb-xfixes0-dev libx11-dev libxext-dev libpulse-dev \
             libdrm-dev libva-dev libpipewire-0.3-dev libglib2.0-dev \
-            xvfb openbox xdotool x11-apps xauth pulseaudio pulseaudio-utils ffmpeg fonts-noto-cjk
+            xvfb openbox xdotool x11-apps xauth pulseaudio pulseaudio-utils ffmpeg fonts-noto-cjk \
+            sway xdg-desktop-portal xdg-desktop-portal-wlr pipewire wireplumber dbus-x11
+      - name: Build the X11 and PipeWire backends
+        run: ./native/build.sh
+      - name: Check Wayland screen sharing with a headless Sway desktop
+        run: dbus-run-session -- ./tests/portal.sh --headless
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
