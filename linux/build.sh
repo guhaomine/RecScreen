@@ -14,12 +14,19 @@ licenses="$app/usr/share/doc/RecScreen"
 mkdir -p "$bin" "$licenses/FFmpeg"
 dotnet publish -r linux-x64 -c Release --self-contained -o "$bin"
 cp .work/lib/*.so .work/codec/ffmpeg "$bin/"
+strip --strip-debug "$bin/librecdesktop.so" "$bin/librecportal.so"
 cp AppRun RecScreen.desktop RecScreen.svg "$app/"
 chmod +x "$app/AppRun"
 ln -s RecScreen.svg "$app/.DirIcon"
 cp ../LICENSE "$licenses/"
 cp .work/codec/source/* codec.sh "$licenses/FFmpeg/"
 cp NOTICE.md "$licenses/"
+packages="${NUGET_PACKAGES:-$HOME/.nuget/packages}"
+for name in microsoft.netcore.app.runtime.linux-x64 skiasharp.nativeassets.linux harfbuzzsharp.nativeassets.linux; do
+    mkdir -p "$licenses/$name"
+    find "$packages/$name" -maxdepth 2 -type f \( -iname 'license.txt' -o -iname 'third-party-notices.txt' \) \
+        -exec cp '{}' "$licenses/$name/" \;
+done
 # Bundle the exact version of the portable, statically linked Type 2 runtime.
 runtime=.work/runtime-x86_64
 sha=617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46

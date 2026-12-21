@@ -32,14 +32,15 @@ wait_for() {
         if ! kill -0 "$app" 2>/dev/null; then wait "$app"; return 1; fi
         sleep .16
     done
-    xwininfo -root -tree
     echo "Timed out waiting for $1"
+    xwininfo -root -tree | grep -i recscreen || true
+    xdotool search --onlyvisible --name 'RecScreen' getwindowname %@ || true
     return 1
 }
 wait_for '^RecScreen$'
 ffmpeg -loglevel error -f x11grab -video_size 1366x768 -i "$DISPLAY" -frames:v 1 -y .work/home.png
 xdotool key F9
-wait_for '选择区域'
+wait_for '^RecScreen .+'
 xdotool mousemove 140 120 mousedown 1 sleep 0.12 mousemove 940 600 sleep 0.15 mouseup 1
 sleep .3
 xdotool key Return

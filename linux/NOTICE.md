@@ -9,3 +9,11 @@ The AppImage includes an independent FFmpeg executable. RecScreen runs it as a s
 - [.NET runtime](https://github.com/dotnet/runtime) · [AppImage Type 2 runtime](https://github.com/AppImage/type2-runtime)
 
 The application uses the X11, PulseAudio, GLib, PipeWire and graphics interfaces of the host desktop. No Windows recording engine is included.
+
+The following components are licensed under the MIT terms reproduced in the adjacent LICENSE file, with their respective copyright holders.
+
+- Avalonia · Copyright 2013–2026 © The AvaloniaUI Project
+- MicroCom.Runtime · Copyright 2021 © Nikita Tsukanov
+- Tmds.DBus.Protocol · Copyright © Tom Deseyn
+
+The notices for .NET, SkiaSharp and HarfBuzzSharp are in the corresponding package directories next to this file.

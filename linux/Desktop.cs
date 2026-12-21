@@ -23,6 +23,7 @@ sealed class Preferences
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"RecScreen","settings.json");
     public static Preferences Read()
     {
+        if (!File.Exists(FileName)) return new();
         try
         {
             var p = JsonSerializer.Deserialize<Preferences>(File.ReadAllText(FileName));

@@ -10,6 +10,8 @@
 #include <unistd.h>
 #include <stdint.h>
 #include <string.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
 
 #define PORTAL "org.freedesktop.portal.Desktop"
 #define PATH "/org/freedesktop/portal/desktop"
@@ -150,13 +152,25 @@ static void frame_ready(void *data) {
     }
     if (!buf) return;
     int w=format.size.width,h=format.size.height;
+    if (!buf->buffer->n_datas) goto done;
     struct spa_data *d=&buf->buffer->datas[0];
+    if (!d->chunk || !d->chunk->size) goto done;
     int pitch=d->chunk->stride ? d->chunk->stride : w*4;
     size_t offset=d->chunk->offset;
     if (g_getenv("RECSCREEN_TRACE") && !pixels)
         g_printerr("PipeWire %d x %d, stride %d, type %u, mapped %d, offset %zu, size %u/%u\n",
             w,h,pitch,d->type,d->data!=NULL,offset,d->chunk->size,d->maxsize);
-    if (d->data && d->chunk->size && w>0 && h>0 && w<=16384 && h<=16384 &&
+    void *map=MAP_FAILED;
+    size_t bytes=(size_t)d->mapoffset+d->maxsize;
+    uint8_t *base=d->data;
+    if (d->type==SPA_DATA_MemFd) {
+        struct stat st;
+        if (fstat(d->fd,&st)!=0 || st.st_size<(off_t)bytes) goto done;
+        map=mmap(NULL,bytes,PROT_READ,MAP_SHARED,d->fd,0);
+        if (map==MAP_FAILED) goto done;
+        base=(uint8_t *)map+d->mapoffset;
+    }
+    if (base && w>0 && h>0 && w<=16384 && h<=16384 &&
         pitch>=w*4 && offset+(size_t)(h-1)*pitch+w*4<=d->maxsize) {
         g_mutex_lock(&frame_lock);
         if (pixels && (width!=w || height!=h)) {
@@ -166,7 +180,7 @@ static void frame_ready(void *data) {
             if (!pixels) { width=w; height=h; pixels=g_malloc_n((size_t)w*h,4); }
             for (int y=0;y<h;y++) {
                 uint8_t *dst=pixels+y*w*4;
-                uint8_t *src=(uint8_t*)d->data+offset+(size_t)y*pitch;
+                uint8_t *src=base+offset+(size_t)y*pitch;
                 memcpy(dst,src,w*4);
                 if (format.format==SPA_VIDEO_FORMAT_RGBx || format.format==SPA_VIDEO_FORMAT_RGBA)
                     for (int x=0;x<w*4;x+=4) { dst[x]=src[x+2]; dst[x+2]=src[x]; }
@@ -174,6 +188,8 @@ static void frame_ready(void *data) {
         }
         g_mutex_unlock(&frame_lock);
     }
+    if (map!=MAP_FAILED) munmap(map,bytes);
+done:
     pw_stream_queue_buffer(stream,buf);
 }
 
@@ -231,7 +247,7 @@ int portal_open(int cursor,int *w,int *h) {
         SPA_FORMAT_mediaSubtype,SPA_POD_Id(SPA_MEDIA_SUBTYPE_raw),
         SPA_FORMAT_VIDEO_format,SPA_POD_CHOICE_ENUM_Id(5,SPA_VIDEO_FORMAT_BGRx,
             SPA_VIDEO_FORMAT_BGRx,SPA_VIDEO_FORMAT_BGRA,SPA_VIDEO_FORMAT_RGBx,SPA_VIDEO_FORMAT_RGBA));
-    if (pw_stream_connect(stream,PW_DIRECTION_INPUT,node,PW_STREAM_FLAG_AUTOCONNECT|PW_STREAM_FLAG_MAP_BUFFERS,
+    if (pw_stream_connect(stream,PW_DIRECTION_INPUT,node,PW_STREAM_FLAG_AUTOCONNECT,
                           &param,1)<0 || pw_thread_loop_start(loop)<0) goto fail;
     for (int i=0;i<600 && portal_alive();i++) {
         g_mutex_lock(&frame_lock);
