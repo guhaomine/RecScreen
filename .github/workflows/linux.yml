@@ -1,0 +1,42 @@
+name: Ubuntu AppImage
+on:
+  push:
+    branches: [linux-support, main]
+    paths: ['linux/**', '.github/workflows/linux.yml']
+  pull_request:
+    paths: ['linux/**', '.github/workflows/linux.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  appimage:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: linux
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      - name: Install build and desktop test dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config nasm curl squashfs-tools \
+            libxcb1-dev libxcb-shm0-dev libxcb-xfixes0-dev libx11-dev libxext-dev libpulse-dev \
+            libdrm-dev libva-dev libpipewire-0.3-dev libglib2.0-dev \
+            xvfb openbox xdotool x11-apps xauth pulseaudio pulseaudio-utils ffmpeg fonts-noto-cjk
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            linux/.work/codec/ffmpeg
+            linux/.work/codec/stamp
+            linux/.work/codec/source
+          key: recscreen-jammy-${{ hashFiles('linux/codec.sh') }}
+      - name: Build the bundled H.264 encoder
+        run: ./codec.sh
