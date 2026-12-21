@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=RecScreen
+Comment=Record a region, a window or the whole screen
+Comment[zh_CN]=录制选定区域、窗口或整个屏幕
+Exec=RecScreen
+Icon=RecScreen
+Terminal=false
+Categories=AudioVideo;Video;Recorder;

@@ -1,5 +1,9 @@
 # RecScreen
 
+**Linux 预览版** · [Ubuntu 和其他 x86-64 Linux 桌面的 AppImage 使用说明](linux/README.md) · [Linux 构建记录](https://github.com/guhaomine/RecScreen/actions/workflows/linux.yml?query=branch%3Alinux-support)
+
+## Windows
+
 **一款 Windows 单文件录屏工具。** 拖动框选，单击跟随窗口，点屏幕边缘录全屏。录制前可以改范围，录制中始终看得见边框和计时。
 
 [下载 RecScreen.exe](https://github.com/guhaomine/RecScreen/releases/latest/download/RecScreen.exe) · [版本记录](https://github.com/guhaomine/RecScreen/releases) · [English](README.en.md) · [问题反馈](https://github.com/guhaomine/RecScreen/issues/new/choose)
