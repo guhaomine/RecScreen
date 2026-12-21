@@ -1,0 +1,43 @@
+name: Windows build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the single executable and compile test tools
+        shell: cmd
+        run: call build.bat tests
+      - name: Verify the release and embedded resources
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem -LiteralPath publish -Force)
+          if ($files.Count -ne 1 -or $files[0].Name -ne 'RecScreen.exe') {
+            throw 'Expected exactly one RecScreen.exe in publish.'
+          }
+          $app = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes($files[0].FullName))
+          foreach ($name in 'theme','icon','RecScreen.LICENSE.txt','ScreenRecorderLib.dll','ScreenRecorderLib.LICENSE.txt') {
+            if ($app.GetManifestResourceNames() -notcontains $name) { throw "Missing resource $name" }
+          }
+          $sha = (Get-FileHash -LiteralPath $files[0].FullName -Algorithm SHA256).Hash
+          "RecScreen.exe SHA-256: $sha" >> $env:GITHUB_STEP_SUMMARY
+      - name: Upload RecScreen.exe
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: publish/RecScreen.exe
+          archive: false
+          if-no-files-found: error
