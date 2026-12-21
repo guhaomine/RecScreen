@@ -11,6 +11,29 @@ permissions:
   contents: read
 
 jobs:
+  compatibility:
+    needs: appimage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        desktop: ['debian:12-slim', 'ubuntu:24.04']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: RecScreen.AppImage
+          path: linux/publish
+          skip-decompress: true
+      - name: Run the same executable on another desktop userspace
+        working-directory: linux
+        run: |
+          docker run --rm --shm-size=256m -v "$PWD/publish:/release:ro" -v "$PWD/tests:/checks:ro" \
+            "${{ matrix.desktop }}" bash /checks/compatibility.sh
+
   wayland:
     needs: appimage
     runs-on: ubuntu-26.04

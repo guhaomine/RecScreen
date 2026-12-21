@@ -1,5 +1,9 @@
 # RecScreen
 
+**Linux preview** · [AppImage for Ubuntu and other x86-64 Linux desktops](linux/README.md) · [Linux builds](https://github.com/guhaomine/RecScreen/actions/workflows/linux.yml?query=branch%3Alinux-support)
+
+## Windows
+
 **A single-file screen recorder for Windows.** Drag to record a region, click a window to follow it, or click a screen edge to record the whole display. Adjust the frame before recording and keep the timer in sight as you work.
 
 [Download RecScreen.exe](https://github.com/guhaomine/RecScreen/releases/latest/download/RecScreen.exe) · [Releases](https://github.com/guhaomine/RecScreen/releases) · [简体中文](README.md) · [Report an issue](https://github.com/guhaomine/RecScreen/issues/new/choose)

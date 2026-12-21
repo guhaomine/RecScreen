@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 
 namespace RecScreen;
 
@@ -10,6 +11,8 @@ sealed class Recorder(Preferences options, Area crop)
     readonly List<string> clips = new();
     readonly string encoder = Path.Combine(AppContext.BaseDirectory,"ffmpeg");
     readonly Stopwatch clock = new();
+    readonly bool trace = Environment.GetEnvironmentVariable("RECSCREEN_TRACE")=="1";
+    [DllImport("libc")] static extern int kill(int pid,int signal);
     string codec = "", device = "";
     Process? child;
     Task<string>? stderr;
@@ -84,7 +87,7 @@ sealed class Recorder(Preferences options, Area crop)
     public async Task Begin()
     {
         if (codec=="") await Initialize();
-        var args=new List<string>{"-hide_banner","-loglevel","warning","-nostats","-y",
+        var args=new List<string>{"-hide_banner","-loglevel",trace?"info":"warning","-nostats","-y",
             "-progress","pipe:1","-stats_period","0.1"};
         if (device!="") args.AddRange(["-vaapi_device",device]);
         args.AddRange(["-thread_queue_size","8","-framerate",options.Fps.ToString(),
@@ -106,9 +109,9 @@ sealed class Recorder(Preferences options, Area crop)
         args.AddRange(["-map","0:v"]);
         if (options.Sound || options.Mic) {
             if (options.Sound && options.Mic)
-                args.AddRange(["-filter_complex","[1:a][2:a]amix=inputs=2:duration=longest[mix]","-map","[mix]"]);
-            else args.AddRange(["-map","1:a"]);
-            args.AddRange(["-c:a","aac","-b:a","160k","-shortest"]);
+                args.AddRange(["-filter_complex","[1:a][2:a]amix=inputs=2:duration=longest,aresample=async=1:first_pts=0[mix]","-map","[mix]"]);
+            else args.AddRange(["-map","1:a","-af","aresample=async=1:first_pts=0"]);
+            args.AddRange(["-c:a","aac","-b:a","160k"]);
         }
         Video(args);
         args.AddRange(["-movflags","+frag_keyframe+empty_moov+default_base_moof",
@@ -172,7 +175,13 @@ sealed class Recorder(Preferences options, Area crop)
         using var p=child;
         child=null;
         try {
-            if (Desktop.Wayland) stop!.Cancel();
+            // A live monitor can stop producing audio when the desktop goes silent.
+            // End both inputs explicitly so that it cannot truncate the video.
+            bool interrupted=false;
+            if (Desktop.Wayland) {
+                if (!p.HasExited && (options.Sound || options.Mic)) interrupted=kill(p.Id,2)==0;
+                stop!.Cancel();
+            }
             else if (!p.HasExited) {
                 try { await p.StandardInput.WriteLineAsync("q"); p.StandardInput.Close(); }
                 catch (IOException) { }
@@ -183,10 +192,10 @@ sealed class Recorder(Preferences options, Area crop)
             if (frames!=null) await frames;
             if (progress!=null) await progress;
             string message=await stderr!;
-            if (Environment.GetEnvironmentVariable("RECSCREEN_TRACE")=="1") Console.WriteLine(message);
+            if (trace) Console.WriteLine(message);
             string name=$"{clips.Count}.mp4";
             var file=new FileInfo(Path.Combine(folder,name));
-            if (p.ExitCode!=0 || !file.Exists || file.Length<512) {
+            if ((p.ExitCode!=0 && !(interrupted && p.ExitCode==255)) || !file.Exists || file.Length<512) {
                 Console.Error.WriteLine(message);
                 string hint=message.Contains("pulse",StringComparison.OrdinalIgnoreCase) ?
                     "无法打开音频设备，请检查系统音源或关闭音频后重试。" :
@@ -206,11 +215,12 @@ sealed class Recorder(Preferences options, Area crop)
         await FinishSegment();
         if (clips.Count==0) throw new IOException("没有收到可保存的画面。");
         await File.WriteAllLinesAsync(Path.Combine(folder,"join.txt"),clips.Select(f=>"file "+f));
-        using var p=Start(["-hide_banner","-loglevel","error","-nostdin","-f","concat",
+        using var p=Start(["-hide_banner","-loglevel",trace?"verbose":"error","-nostdin","-f","concat",
             "-safe","1","-i","join.txt","-c","copy","-movflags","+faststart","output.mp4"]);
         var log=p.StandardError.ReadToEndAsync();
         await p.WaitForExitAsync();
         string error=await log;
+        if (trace) Console.WriteLine(error);
         string output=Path.Combine(folder,"output.mp4");
         if (p.ExitCode!=0 || !File.Exists(output) || new FileInfo(output).Length<512) {
             Console.Error.WriteLine(error);
