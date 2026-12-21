@@ -11,6 +11,22 @@ permissions:
   contents: read
 
 jobs:
+  wayland:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check Wayland screen sharing with a headless Sway desktop
+        working-directory: linux
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libx11-dev libxext-dev libpipewire-0.3-dev libglib2.0-dev \
+            sway swaybg xwayland xdg-desktop-portal xdg-desktop-portal-wlr pipewire wireplumber dbus-x11
+          ./native/build.sh
+          dbus-run-session -- ./tests/portal.sh --headless
+
   appimage:
     runs-on: ubuntu-22.04
     timeout-minutes: 25
@@ -30,12 +46,9 @@ jobs:
           sudo apt-get install -y --no-install-recommends build-essential pkg-config nasm curl squashfs-tools \
             libxcb1-dev libxcb-shm0-dev libxcb-xfixes0-dev libx11-dev libxext-dev libpulse-dev \
             libdrm-dev libva-dev libpipewire-0.3-dev libglib2.0-dev \
-            xvfb openbox xdotool x11-apps xauth pulseaudio pulseaudio-utils ffmpeg fonts-noto-cjk \
-            sway xdg-desktop-portal xdg-desktop-portal-wlr pipewire wireplumber dbus-x11
+            xvfb openbox xdotool x11-apps xauth pulseaudio pulseaudio-utils ffmpeg fonts-noto-cjk dbus-x11
       - name: Build the X11 and PipeWire backends
         run: ./native/build.sh
-      - name: Check Wayland screen sharing with a headless Sway desktop
-        run: dbus-run-session -- ./tests/portal.sh --headless
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
