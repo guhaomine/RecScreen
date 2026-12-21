@@ -2,19 +2,27 @@
 # This drives only the disposable Xvfb screen in CI, never a user's desktop.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-[[ ${GITHUB_ACTIONS:-} == true && ${1:-} == --virtual && "$DISPLAY" == :* ]] || exit 2
+[[ ${GITHUB_ACTIONS:-} == true && "$DISPLAY" == :* ]] || exit 2
 export HOME=$(mktemp -d)
-export XDG_CONFIG_HOME="$HOME/.config" XDG_RUNTIME_DIR="$HOME/run" XDG_SESSION_TYPE=x11
+if [[ ${1:-} == --virtual ]]; then
+    unset WAYLAND_DISPLAY
+    export XDG_CONFIG_HOME="$HOME/.config" XDG_RUNTIME_DIR="$HOME/run" XDG_SESSION_TYPE=x11
+elif [[ ${1:-} != --portal || ${XDG_SESSION_TYPE:-} != wayland ]]; then
+    exit 2
+fi
 mkdir -p "$XDG_CONFIG_HOME/RecScreen" "$XDG_RUNTIME_DIR"
 chmod 700 "$XDG_RUNTIME_DIR"
 out="$HOME/Test Videos"
-printf '{"Hardware":false,"Countdown":0,"Folder":"%s"}\n' "$out" > "$XDG_CONFIG_HOME/RecScreen/settings.json"
-unset WAYLAND_DISPLAY
-export APPIMAGE_EXTRACT_AND_RUN=1
+sound=true
+if [[ $1 == --portal ]]; then sound=false; fi
+printf '{"Sound":%s,"Hardware":false,"Countdown":0,"Folder":"%s"}\n' "$sound" "$out" > "$XDG_CONFIG_HOME/RecScreen/settings.json"
+export APPIMAGE_EXTRACT_AND_RUN=1 RECSCREEN_TRACE=1
 trap 'jobs -pr | xargs -r kill 2>/dev/null || true' EXIT
-pulseaudio --start --exit-idle-time=-1
-pactl load-module module-null-sink sink_name=testaudio
-pactl set-default-sink testaudio
+if [[ $1 == --virtual ]]; then
+    pulseaudio --start --exit-idle-time=-1
+    pactl load-module module-null-sink sink_name=testaudio
+    pactl set-default-sink testaudio
+fi
 openbox >/dev/null 2>&1 &
 sleep 0.5
 xsetroot -solid '#315ac5'
@@ -38,14 +46,20 @@ wait_for() {
     return 1
 }
 wait_for '^RecScreen$'
-ffmpeg -loglevel error -f x11grab -video_size 1366x768 -i "$DISPLAY" -frames:v 1 -y .work/home.png
 xdotool key F9
-wait_for '^RecScreen .+'
-xdotool mousemove 140 120 mousedown 1 sleep 0.12 mousemove 940 600 sleep 0.15 mouseup 1
+wait_for '选择区域'
+if [[ $1 == --virtual ]]; then
+    xdotool mousemove 140 120 mousedown 1 sleep 0.12 mousemove 940 600 sleep 0.15 mouseup 1
+fi
 sleep .3
 xdotool key Return
 wait_for '待录'
+toolbar=$(xdotool search --onlyvisible --name 'RecScreen' | tail -1)
 xdotool key F9
+if [[ $1 == --portal ]]; then
+    sleep 2
+    xdotool windowactivate --sync "$toolbar"
+fi
 wait_for 'CPU'
 sleep 1.5
 xdotool key F10
@@ -61,14 +75,19 @@ files=("$out"/*.mp4)
 test "${#files[@]}" = 1
 ffprobe -v error -show_entries stream=codec_name,width,height,duration -of json "${files[0]}" > .work/media.json
 cat .work/media.json
-python3 - <<'PY'
-import json
+python3 - "$1" <<'PY'
+import json, sys
 streams=json.load(open(".work/media.json"))["streams"]
 video=next(s for s in streams if s["codec_name"]=="h264")
-assert (video["width"],video["height"]) == (800,480)
-assert 2 < float(video["duration"]) < 6.9
-audio=next(s for s in streams if s["codec_name"]=="aac")
-assert abs(float(video["duration"])-float(audio["duration"])) < 0.65
+if sys.argv[1]=="--virtual":
+    assert (video["width"],video["height"]) == (800,480)
+    assert 2 < float(video["duration"]) < 6.9
+    audio=next(s for s in streams if s["codec_name"]=="aac")
+    assert abs(float(video["duration"])-float(audio["duration"])) < 0.65
+else:
+    assert (video["width"],video["height"]) == (1280,720)
+    assert 3 < float(video["duration"]) < 8.5
+    assert len(streams)==1
 PY
 ffmpeg -v error -xerror -i "${files[0]}" -f null -
-echo 'X11 recording with pause and resume passed'
+echo "$XDG_SESSION_TYPE recording with pause and resume passed"

@@ -13,6 +13,7 @@ sealed class Recorder(Preferences options, Area crop)
     string codec = "", device = "";
     Process? child;
     Task<string>? stderr;
+    Task? progress;
     Task? frames;
     CancellationTokenSource? stop;
     public string Recovery => folder;
@@ -24,7 +25,7 @@ sealed class Recorder(Preferences options, Area crop)
     Process Start(IEnumerable<string> args)
     {
         var info = new ProcessStartInfo(encoder) {
-            WorkingDirectory=folder, RedirectStandardError=true, RedirectStandardInput=true,
+            WorkingDirectory=folder, RedirectStandardError=true, RedirectStandardInput=true, RedirectStandardOutput=true,
             UseShellExecute=false
         };
         foreach (var arg in args) info.ArgumentList.Add(arg);
@@ -83,10 +84,11 @@ sealed class Recorder(Preferences options, Area crop)
     public async Task Begin()
     {
         if (codec=="") await Initialize();
-        var args=new List<string>{"-hide_banner","-loglevel","warning","-nostats","-y"};
+        var args=new List<string>{"-hide_banner","-loglevel","warning","-nostats","-y",
+            "-progress","pipe:1","-stats_period","0.1"};
         if (device!="") args.AddRange(["-vaapi_device",device]);
         args.AddRange(["-thread_queue_size","8","-framerate",options.Fps.ToString(),
-            "-video_size",Size,"-probesize","32"]);
+            "-video_size",Size,"-probesize","32","-analyzeduration","1"]);
         if (Desktop.Wayland) {
             args.AddRange(["-f","rawvideo","-pixel_format","bgra","-use_wallclock_as_timestamps","1","-i","pipe:0"]);
         } else {
@@ -96,8 +98,9 @@ sealed class Recorder(Preferences options, Area crop)
             else source+=$"+{crop.X},{crop.Y}";
             args.AddRange(["-i",source]);
         }
-        void Audio(string input) => args.AddRange(["-thread_queue_size","256",
-            "-f","pulse","-sample_rate","48000","-channels","2","-i",input]);
+        void Audio(string input) => args.AddRange(["-thread_queue_size","256","-probesize","32",
+            "-analyzeduration","1","-f","pulse","-sample_rate","48000","-channels","2",
+            "-fragment_size","3840","-i",input]);
         if (options.Sound) Audio("@DEFAULT_MONITOR@");
         if (options.Mic) Audio("default");
         args.AddRange(["-map","0:v"]);
@@ -112,18 +115,31 @@ sealed class Recorder(Preferences options, Area crop)
             "-frag_duration","1000000",$"{clips.Count}.mp4"]);
         child=Start(args);
         stderr=child.StandardError.ReadToEndAsync();
-        clock.Start();
+        var ready=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        progress=ReadProgress(child.StandardOutput,ready);
         if (Desktop.Wayland) {
             stop=new();
             var pipe=child.StandardInput.BaseStream;
             var token=stop.Token;
             frames=Task.Run(()=>Feed(pipe,token));
         }
-        await Task.Delay(300);
-        if (Interrupted) {
+        // A PulseAudio source can take time to wake up. Don't claim recording
+        // or enable Pause until the encoder actually writes the first frame.
+        if (!await ready.Task.WaitAsync(TimeSpan.FromSeconds(10)) || Interrupted) {
             await FinishSegment();
             throw new IOException("未收到画面，请重新选择录制区域。");
         }
+        clock.Start();
+    }
+
+    static async Task ReadProgress(StreamReader output,TaskCompletionSource<bool> ready)
+    {
+        try {
+            while (await output.ReadLineAsync().ConfigureAwait(false) is string line) {
+                if (line.StartsWith("frame=") && int.TryParse(line.AsSpan(6),out int framesWritten) && framesWritten>0)
+                    ready.TrySetResult(true);
+            }
+        } finally { ready.TrySetResult(false); }
     }
 
     async Task Feed(Stream pipe,CancellationToken token)
@@ -165,7 +181,9 @@ sealed class Recorder(Preferences options, Area crop)
             try { await p.WaitForExitAsync(timeout.Token); }
             catch (OperationCanceledException) { p.Kill(); await p.WaitForExitAsync(); }
             if (frames!=null) await frames;
+            if (progress!=null) await progress;
             string message=await stderr!;
+            if (Environment.GetEnvironmentVariable("RECSCREEN_TRACE")=="1") Console.WriteLine(message);
             string name=$"{clips.Count}.mp4";
             var file=new FileInfo(Path.Combine(folder,name));
             if (p.ExitCode!=0 || !file.Exists || file.Length<512) {

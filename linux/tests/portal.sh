@@ -30,3 +30,6 @@ sleep 1
 /usr/libexec/xdg-desktop-portal &
 sleep 2
 RECSCREEN_TRACE=1 timeout 35s python3 -u tests/portal.py
+# Run the control UI on a second virtual display. The only recorded source
+# is Sway's headless output, selected by the real Wayland ScreenCast portal.
+xvfb-run -a -s '-screen 0 1366x768x24' ./tests/x11.sh --portal
