@@ -90,6 +90,17 @@ sealed class Recorder(Preferences options, Area crop)
         var args=new List<string>{"-hide_banner","-loglevel",trace?"info":"warning","-nostats","-y",
             "-progress","pipe:1","-stats_period","0.1"};
         if (device!="") args.AddRange(["-vaapi_device",device]);
+        // Opening an idle monitor can take seconds. Open it before the video
+        // clock starts so x11grab never has to catch up with stale timestamps.
+        int videoIndex=0;
+        void Audio(string input) {
+            args.AddRange(["-thread_queue_size","256","-probesize","32",
+                "-analyzeduration","1","-f","pulse","-sample_rate","48000","-channels","2",
+                "-fragment_size","3840","-i",input]);
+            videoIndex++;
+        }
+        if (options.Sound) Audio("@DEFAULT_MONITOR@");
+        if (options.Mic) Audio("default");
         args.AddRange(["-thread_queue_size","8","-framerate",options.Fps.ToString(),
             "-video_size",Size,"-probesize","32","-analyzeduration","1"]);
         if (Desktop.Wayland) {
@@ -101,16 +112,11 @@ sealed class Recorder(Preferences options, Area crop)
             else source+=$"+{crop.X},{crop.Y}";
             args.AddRange(["-i",source]);
         }
-        void Audio(string input) => args.AddRange(["-thread_queue_size","256","-probesize","32",
-            "-analyzeduration","1","-f","pulse","-sample_rate","48000","-channels","2",
-            "-fragment_size","3840","-i",input]);
-        if (options.Sound) Audio("@DEFAULT_MONITOR@");
-        if (options.Mic) Audio("default");
-        args.AddRange(["-map","0:v"]);
+        args.AddRange(["-map",$"{videoIndex}:v","-r",options.Fps.ToString(),"-fps_mode","cfr"]);
         if (options.Sound || options.Mic) {
             if (options.Sound && options.Mic)
-                args.AddRange(["-filter_complex","[1:a][2:a]amix=inputs=2:duration=longest,aresample=async=1:first_pts=0[mix]","-map","[mix]"]);
-            else args.AddRange(["-map","1:a","-af","aresample=async=1:first_pts=0"]);
+                args.AddRange(["-filter_complex","[0:a][1:a]amix=inputs=2:duration=longest,aresample=async=1:first_pts=0[mix]","-map","[mix]"]);
+            else args.AddRange(["-map","0:a","-af","aresample=async=1:first_pts=0"]);
             args.AddRange(["-c:a","aac","-b:a","160k"]);
         }
         Video(args);

@@ -73,12 +73,15 @@ wait_for '^RecScreen$'
 shopt -s nullglob
 files=("$out"/*.mp4)
 test "${#files[@]}" = 1
-ffprobe -v error -show_entries stream=codec_name,width,height,duration -of json "${files[0]}" > .work/media.json
+ffprobe -v error -show_entries stream=codec_name,width,height,duration,nb_frames -of json "${files[0]}" > .work/media.json
 cat .work/media.json
 python3 - "$1" <<'PY'
 import json, sys
 streams=json.load(open(".work/media.json"))["streams"]
 video=next(s for s in streams if s["codec_name"]=="h264")
+fps=int(video["nb_frames"])/float(video["duration"])
+print(f"Measured {fps:.2f} fps")
+assert 26.0 <= fps <= 31
 if sys.argv[1]=="--virtual":
     assert (video["width"],video["height"]) == (800,480)
     assert 2 < float(video["duration"]) < 6.9
