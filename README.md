@@ -1,12 +1,15 @@
 # RecScreen
 
-**Linux 预览版** · [Ubuntu 和其他 x86-64 Linux 桌面的 AppImage 使用说明](linux/README.md) · [Linux 构建记录](https://github.com/guhaomine/RecScreen/actions/workflows/linux.yml?query=branch%3Alinux-support)
+**Windows 和 Linux 单文件录屏工具。** 选择区域、窗口或全屏，调整范围后开始录制。停止时自动保存为 MP4，回到首页。
 
-## Windows
+| 系统 | 下载最新版 | 首次运行 |
+| --- | --- | --- |
+| Windows x64 | [**RecScreen.exe**](https://github.com/guhaomine/RecScreen/releases/latest/download/RecScreen.exe) | 双击打开 |
+| Linux x86-64 | [**RecScreen.AppImage**](https://github.com/guhaomine/RecScreen/releases/latest/download/RecScreen.AppImage) | 运行 `chmod +x RecScreen.AppImage`，再双击打开 |
 
-**一款 Windows 单文件录屏工具。** 拖动框选，单击跟随窗口，点屏幕边缘录全屏。录制前可以改范围，录制中始终看得见边框和计时。
+每个平台只需下载一个文件。[Linux 使用说明](linux/README.md) · [版本记录](https://github.com/guhaomine/RecScreen/releases) · [English](README.en.md) · [问题反馈](https://github.com/guhaomine/RecScreen/issues/new/choose)
 
-[下载 RecScreen.exe](https://github.com/guhaomine/RecScreen/releases/latest/download/RecScreen.exe) · [版本记录](https://github.com/guhaomine/RecScreen/releases) · [English](README.en.md) · [问题反馈](https://github.com/guhaomine/RecScreen/issues/new/choose)
+## Windows 使用说明
 
 ![RecScreen 首页，左侧选择录制区域，右侧调整声音、鼠标、画质和帧率](docs/preview.png)
 
@@ -80,4 +83,4 @@
 
 ## 许可
 
-RecScreen 采用 [MIT 许可](LICENSE)。录制引擎使用 [ScreenRecorderLib 7.0.1](https://github.com/sskodje/ScreenRecorderLib)，详见[第三方许可声明](THIRD_PARTY_NOTICES.md)。两份许可均已嵌入 EXE。
+RecScreen 应用代码采用 [MIT 许可](LICENSE)。Windows 版内嵌 [ScreenRecorderLib 7.0.1](https://github.com/sskodje/ScreenRecorderLib)，详见 [Windows 第三方许可](THIRD_PARTY_NOTICES.md)。Linux 版内含 FFmpeg 和 x264，详见 [Linux 第三方许可与源码说明](linux/NOTICE.md)。

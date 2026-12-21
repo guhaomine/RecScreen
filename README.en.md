@@ -1,12 +1,15 @@
 # RecScreen
 
-**Linux preview** · [AppImage for Ubuntu and other x86-64 Linux desktops](linux/README.md) · [Linux builds](https://github.com/guhaomine/RecScreen/actions/workflows/linux.yml?query=branch%3Alinux-support)
+**A single-file screen recorder for Windows and Linux.** Choose a region, window or display and adjust the frame before recording. Stopping saves an MP4 and returns you to the home screen.
 
-## Windows
+| Platform | Latest download | First launch |
+| --- | --- | --- |
+| Windows x64 | [**RecScreen.exe**](https://github.com/guhaomine/RecScreen/releases/latest/download/RecScreen.exe) | Double-click the file |
+| Linux x86-64 | [**RecScreen.AppImage**](https://github.com/guhaomine/RecScreen/releases/latest/download/RecScreen.AppImage) | Run `chmod +x RecScreen.AppImage`, then open the file |
 
-**A single-file screen recorder for Windows.** Drag to record a region, click a window to follow it, or click a screen edge to record the whole display. Adjust the frame before recording and keep the timer in sight as you work.
+Download only the file for your platform. [Linux guide](linux/README.md#english) · [Releases](https://github.com/guhaomine/RecScreen/releases) · [简体中文](README.md) · [Report an issue](https://github.com/guhaomine/RecScreen/issues/new/choose)
 
-[Download RecScreen.exe](https://github.com/guhaomine/RecScreen/releases/latest/download/RecScreen.exe) · [Releases](https://github.com/guhaomine/RecScreen/releases) · [简体中文](README.md) · [Report an issue](https://github.com/guhaomine/RecScreen/issues/new/choose)
+## Windows guide
 
 ![RecScreen home screen with the area picker, audio controls and video settings](docs/preview.png)
 
@@ -59,4 +62,4 @@ After `.\build.bat tests`, use an interactive Windows desktop for capture tests.
 
 ## License
 
-RecScreen is available under the [MIT License](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for ScreenRecorderLib. The executable embeds both licenses.
+RecScreen application code is available under the [MIT License](LICENSE). See [Windows third-party notices](THIRD_PARTY_NOTICES.md) for ScreenRecorderLib and [Linux third-party notices](linux/NOTICE.md) for FFmpeg, x264 and their source archives.

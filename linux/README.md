@@ -4,7 +4,7 @@ Ubuntu 优先的 x86-64 桌面版。面向 Ubuntu 22.04 及以上，以及使用
 
 ## 运行
 
-只需一个 **RecScreen.AppImage**。在 [GitHub Actions](https://github.com/guhaomine/RecScreen/actions/workflows/linux.yml?query=branch%3Alinux-support) 的成功构建中下载同名文件。在文件管理器的属性中允许作为程序执行，或在文件所在目录运行以下命令。
+下载 [**RecScreen.AppImage**](https://github.com/guhaomine/RecScreen/releases/latest/download/RecScreen.AppImage)。只需这一个文件。在文件管理器的属性中允许作为程序执行，或在文件所在目录运行以下命令。
 
 ~~~sh
 chmod +x RecScreen.AppImage
@@ -50,6 +50,6 @@ cd linux
 
 ## English
 
-Download **RecScreen.AppImage** for x86-64 Linux, mark it executable and run it. The UI is in Simplified Chinese. Use the extraction option above if FUSE is unavailable. The app bundles .NET and FFmpeg and uses the desktop libraries, graphics drivers and audio services provided by the OS.
+Download [**RecScreen.AppImage**](https://github.com/guhaomine/RecScreen/releases/latest/download/RecScreen.AppImage) for x86-64 Linux, mark it executable and run it. The UI is in Simplified Chinese. Use the extraction option above if FUSE is unavailable. The app bundles .NET and FFmpeg and uses the desktop libraries, graphics drivers and audio services provided by the OS.
 
 Select a region, window or display. On Wayland, choose a source in the system sharing dialog and crop it in the preview. Drag the handles to adjust, then use **REC**. **F9** starts or stops capture and **F10** pauses or resumes it. On Wayland these shortcuts require focus. Move the controls out of the captured area or minimize them to keep them out of the video. Stopping saves an MP4 and returns to the home screen.
